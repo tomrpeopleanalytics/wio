@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ADS-B Terminal Radar, Arrivals, Departures, Filter &amp; Watchlist</title>
   <style>
     :root {
@@ -26,15 +26,22 @@
       padding: 0;
     }
 
-    body {
+    html, body {
       background-color: var(--bg);
       color: var(--white);
       font-family: var(--font-mono);
-      min-height: 100vh;
+      min-height: 100dvh;
+      width: 100%;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    body {
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 12px;
+      padding: 10px;
       user-select: none;
     }
 
@@ -45,13 +52,13 @@
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 10px 12px;
+      padding: 8px 10px;
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .control-group {
@@ -108,7 +115,7 @@
     .page-tabs button {
       border: none;
       border-radius: 0;
-      padding: 6px 10px;
+      padding: 6px 9px;
       font-weight: bold;
       color: var(--ring);
       background: #0e1014;
@@ -132,19 +139,19 @@
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 8px 12px;
+      padding: 8px 10px;
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       font-size: 11px;
     }
 
     .worker-bar input[type="text"] {
       flex: 1;
-      min-width: 180px;
+      min-width: 160px;
     }
 
     .badge-demo {
@@ -176,17 +183,29 @@
       color: var(--ring);
     }
 
-    /* Main Display Container */
+    /* Main Viewport */
     .viewport {
       width: 100%;
       max-width: 960px;
-      aspect-ratio: 4 / 3;
-      max-height: 720px;
       background: #000000;
       border: 1px solid var(--border);
       border-radius: 6px;
       position: relative;
+    }
+
+    .viewport.radar-mode {
+      display: block;
+      aspect-ratio: 4 / 3;
+      max-height: 720px;
       overflow: hidden;
+    }
+
+    .viewport.list-mode {
+      display: flex;
+      flex-direction: column;
+      min-height: calc(100dvh - 140px);
+      height: auto;
+      overflow: visible;
     }
 
     /* Page 0: Radar Canvas */
@@ -205,11 +224,19 @@
     /* Subpage Shared Layout */
     .subpage {
       width: 100%;
-      height: 100%;
+      flex: 1;
+      min-height: 0;
       display: none;
       flex-direction: column;
-      padding: 16px 20px;
+      padding: 14px 16px;
       justify-content: space-between;
+    }
+
+    .subpage-body {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
     }
 
     .sub-header {
@@ -218,37 +245,43 @@
       align-items: flex-start;
       border-bottom: 1px solid var(--ring-muted);
       padding-bottom: 10px;
+      gap: 10px;
     }
 
     .sub-title {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: bold;
       color: var(--white);
     }
 
     .sub-desc {
-      font-size: 12px;
+      font-size: 11px;
       color: var(--ring);
       margin-top: 4px;
     }
 
     .sub-right-top {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: bold;
       color: var(--magenta);
       text-align: right;
+      white-space: nowrap;
     }
 
     .sub-right-bot {
-      font-size: 12px;
+      font-size: 11px;
       color: var(--ring);
       text-align: right;
       margin-top: 4px;
+      white-space: nowrap;
     }
 
     .table-wrap {
       flex: 1;
+      min-height: 180px;
+      overflow-x: auto;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       margin: 10px 0;
     }
 
@@ -259,11 +292,16 @@
     }
 
     table.data-table th {
+      position: sticky;
+      top: 0;
+      background: #000000;
+      z-index: 2;
       text-align: left;
       color: var(--ring);
       font-size: 11px;
-      padding: 6px 4px;
+      padding: 6px 6px;
       border-bottom: 1px solid var(--ring-muted);
+      white-space: nowrap;
     }
 
     table.data-table th:last-child,
@@ -272,8 +310,9 @@
     }
 
     table.data-table td {
-      padding: 8px 4px;
+      padding: 8px 6px;
       border-bottom: 1px solid #14171c;
+      white-space: nowrap;
     }
 
     .col-flight {
@@ -327,7 +366,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 12px;
+      font-size: 11px;
       color: var(--ring);
       gap: 8px;
       flex-wrap: wrap;
@@ -337,6 +376,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-wrap: wrap;
     }
 
     .pager-label {
@@ -355,6 +395,7 @@
     /* Watchlist & Filter Forms */
     .watch-form {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       margin-top: 8px;
       margin-bottom: 8px;
@@ -362,6 +403,7 @@
 
     .watch-form input[type="text"] {
       flex: 1;
+      min-width: 180px;
       text-transform: uppercase;
       font-size: 13px;
       padding: 7px 10px;
@@ -402,7 +444,7 @@
     .btn-danger {
       color: var(--red);
       border-color: rgba(255, 42, 42, 0.35);
-      padding: 3px 8px;
+      padding: 4px 9px;
       font-size: 11px;
     }
 
@@ -465,7 +507,6 @@
       margin-right: 4px;
     }
 
-    /* Reversed Yellow Highlight + Black Text (Radar, Arrivals, Departures & Watchlist) */
     .watch-preview-pill {
       display: inline-block;
       background: var(--yellow);
@@ -489,19 +530,69 @@
     .status-waiting {
       color: var(--ring);
     }
+
+    /* Mobile Portrait & Landscape Optimizations */
+    @media (max-width: 768px) {
+      body {
+        padding: 6px;
+      }
+      .control-bar, .worker-bar {
+        padding: 6px 8px;
+        margin-bottom: 8px;
+      }
+      .page-tabs {
+        width: 100%;
+      }
+      .page-tabs button {
+        flex: 1 1 auto;
+        padding: 7px 6px;
+        font-size: 10px;
+      }
+      .viewport.radar-mode {
+        aspect-ratio: 1 / 1;
+        min-height: 340px;
+      }
+      .subpage {
+        padding: 10px 12px;
+      }
+      .sub-title, .sub-right-top {
+        font-size: 13px;
+      }
+      table.data-table {
+        font-size: 12px;
+      }
+      table.data-table th,
+      table.data-table td {
+        padding: 7px 5px;
+      }
+    }
+
+    @media (max-height: 500px) and (orientation: landscape) {
+      .viewport.radar-mode {
+        aspect-ratio: auto;
+        height: 82dvh;
+        min-height: 260px;
+      }
+      .viewport.list-mode {
+        min-height: auto;
+      }
+      .table-wrap {
+        max-height: 62dvh;
+      }
+    }
   </style>
 </head>
 <body>
 
   <!-- Top Navigation & Hardware-Equivalent Controls -->
   <div class="control-bar">
-    <div class="control-group">
+    <div class="control-group" style="width:100%; justify-content:space-between;">
       <div class="page-tabs">
-        <button id="tab-radar" class="active" onclick="switchPage(0)">PAGE 0: RADAR</button>
-        <button id="tab-arrivals" onclick="switchPage(1)">PAGE 1: ARRIVALS</button>
-        <button id="tab-departures" onclick="switchPage(2)">PAGE 2: DEPARTURES (12HR)</button>
-        <button id="tab-filter" onclick="switchPage(3)">PAGE 3: FILTER</button>
-        <button id="tab-watchlist" onclick="switchPage(4)">PAGE 4: WATCHLIST</button>
+        <button id="tab-radar" class="active" onclick="switchPage(0)">RADAR</button>
+        <button id="tab-arrivals" onclick="switchPage(1)">ARRIVALS</button>
+        <button id="tab-departures" onclick="switchPage(2)">DEPARTURES</button>
+        <button id="tab-filter" onclick="switchPage(3)">FILTER</button>
+        <button id="tab-watchlist" onclick="switchPage(4)">WATCHLIST</button>
       </div>
 
       <label class="ctrl-label">
@@ -558,16 +649,16 @@
     <button id="btn-manual-refresh" onclick="manualRefresh()">REFRESH NOW</button>
   </div>
 
-  <!-- Main 4:3 Viewport -->
-  <div class="viewport">
+  <!-- Main Viewport -->
+  <div class="viewport radar-mode" id="main-viewport">
     <!-- PAGE 0: LIVE RADAR -->
     <div id="page-radar">
-      <canvas id="radarCanvas" width="800" height="600"></canvas>
+      <canvas id="radarCanvas"></canvas>
     </div>
 
     <!-- PAGE 1: ARRIVALS (6HR FOR SIN/MNL; -6HR TO +12HR FOR DRG) -->
     <div id="page-arrivals" class="subpage">
-      <div>
+      <div class="subpage-body">
         <div class="sub-header">
           <div>
             <div class="sub-title" id="arr-main-title">RECENT ARRIVALS (6HR)</div>
@@ -610,7 +701,7 @@
 
     <!-- PAGE 2: UPCOMING DEPARTURES (NEXT 12 HOURS, PROTECTED BY 3M CACHE) -->
     <div id="page-departures" class="subpage">
-      <div>
+      <div class="subpage-body">
         <div class="sub-header">
           <div>
             <div class="sub-title" id="dep-main-title">UPCOMING DEPARTURES (12HR)</div>
@@ -653,7 +744,7 @@
 
     <!-- PAGE 3: FLIGHT / AIRLINE & CITY FILTER -->
     <div id="page-filter" class="subpage">
-      <div style="overflow-y:auto; flex:1;">
+      <div class="subpage-body" style="overflow-y:auto;">
         <div class="sub-header">
           <div>
             <div class="sub-title">FLIGHT, AIRLINE &amp; CITY FILTER</div>
@@ -665,7 +756,6 @@
           </div>
         </div>
 
-        <!-- 1. Multi-Flight / Airline Filter -->
         <div class="filter-section-label">1. Flight / Airline Filter (Airline Codes, Flight Numbers, or Tails, Comma-Separated)</div>
         <form class="watch-form" onsubmit="applyAirlineFilterForm(event)">
           <input
@@ -693,7 +783,6 @@
           <button type="button" data-code="JL" onclick="togglePresetAirline('JL')">JL / JAL</button>
         </div>
 
-        <!-- 2. Multi-City Filter -->
         <div class="filter-section-label">2. Origin / Destination City Filter (1 or More, Partial Words or Codes, Comma-Separated)</div>
         <form class="watch-form" onsubmit="applyCityFilterForm(event)">
           <input
@@ -733,7 +822,7 @@
 
     <!-- PAGE 4: FLIGHT / TAIL WATCHLIST -->
     <div id="page-watchlist" class="subpage">
-      <div style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
+      <div class="subpage-body">
         <div class="sub-header">
           <div>
             <div class="sub-title">FLIGHT &amp; TAIL WATCHLIST</div>
@@ -812,7 +901,7 @@
 
     const RADAR_POLL_MS = 15000;      // 15s free adsb.lol polling (Page 0 only)
     const AERO_COOLDOWN_MS = 180000;  // 3m FlightAware cache protection (Pages 1 & 2)
-    const ROWS_PER_SCREEN = 15;       // Local screen pagination (zero extra API calls)
+    const ROWS_PER_SCREEN = 20;       // 20 rows per scrollable mobile/desktop screen
 
     function parseFlightList(rawInput) {
       const seen = new Set();
@@ -1013,7 +1102,6 @@
     }
 
     function matchesAirlineAndCityClient(item, placeField) {
-      // 1. Flight / Airline / Tail filter (mirrors Worker's matchesFlightQueries)
       const queries = expandFlightFilterQueries(state.airlineFilter);
       if (queries.length > 0) {
         const fNorm = String(item.flight || "").replace(/\s+/g, "").toUpperCase();
@@ -1028,7 +1116,6 @@
         if (!flightOk) return false;
       }
 
-      // 2. City / Airport filter (mirrors Worker's matchesCityPrefixes)
       const cities = state.cityFilter;
       if (cities && cities.length > 0) {
         const normalizedPlace = String(placeField || "")
@@ -1128,7 +1215,7 @@
     }
 
     // ==========================================
-    // 5. NETWORKING & CACHE PROTECTION (ALIGNED WITH WORKER v25/v24)
+    // 5. NETWORKING & CACHE PROTECTION
     // ==========================================
     function saveWorkerHost() {
       const raw = document.getElementById("worker-url").value.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
@@ -1403,7 +1490,7 @@
       document.getElementById("filter-active-badge").textContent = summary || "ALL FLIGHTS";
 
       const filterTabBtn = document.getElementById("tab-filter");
-      filterTabBtn.textContent = summary ? `PAGE 3: FILTER (${summary})` : "PAGE 3: FILTER";
+      filterTabBtn.textContent = summary ? `FILTER (${summary})` : "FILTER";
       filterTabBtn.classList.toggle("filter-active-tab", Boolean(summary));
 
       document.querySelectorAll("#airline-presets button").forEach(btn => {
@@ -1432,7 +1519,7 @@
         card.innerHTML =
           `Flight / Airline Filter (<code>?flight=</code>): ${airlinePills}<br/>` +
           `City / Airport Filter (<code>?place=</code>): ${cityPills}<br/>` +
-          `Applied automatically to <strong>PAGE 1: ARRIVALS</strong> and <strong>PAGE 2: DEPARTURES (12HR)</strong>.`;
+          `Applied automatically to <strong>ARRIVALS</strong> and <strong>DEPARTURES (12HR)</strong>.`;
       }
     }
 
@@ -1583,6 +1670,10 @@
       document.getElementById("tab-filter").classList.toggle("active", pageIdx === 3);
       document.getElementById("tab-watchlist").classList.toggle("active", pageIdx === 4);
 
+      const viewport = document.getElementById("main-viewport");
+      viewport.classList.toggle("radar-mode", pageIdx === 0);
+      viewport.classList.toggle("list-mode", pageIdx !== 0);
+
       document.getElementById("page-radar").style.display = pageIdx === 0 ? "block" : "none";
       document.getElementById("page-arrivals").style.display = pageIdx === 1 ? "flex" : "none";
       document.getElementById("page-departures").style.display = pageIdx === 2 ? "flex" : "none";
@@ -1591,6 +1682,7 @@
       document.getElementById("radar-only-controls").style.display = pageIdx === 0 ? "flex" : "none";
 
       if (pageIdx === 0) {
+        syncRadarCanvasSize();
         fetchRadar();
         startRadarPolling();
       } else if (pageIdx === 1) {
@@ -1699,10 +1791,31 @@
     });
 
     // ==========================================
-    // 9. PAGE 0: CANVAS RADAR RENDERER
+    // 9. PAGE 0: CANVAS RADAR RENDERER (DPR & RESPONSIVE SAFE)
     // ==========================================
     const canvas = document.getElementById("radarCanvas");
     const ctx = canvas.getContext("2d");
+
+    function syncRadarCanvasSize() {
+      const container = document.getElementById("page-radar");
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      const cssW = Math.max(300, Math.round(rect.width || 800));
+      const cssH = Math.max(260, Math.round(rect.height || 600));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener("resize", () => {
+      if (state.screenPage === 0) syncRadarCanvasSize();
+    });
 
     const SWEEP_DEG_PER_SEC = 50.4;
     let lastFrameTime = performance.now();
@@ -1712,6 +1825,7 @@
       lastFrameTime = now;
 
       if (state.screenPage === 0) {
+        syncRadarCanvasSize();
         state.sweepAngle = (state.sweepAngle + SWEEP_DEG_PER_SEC * dtSec) % 360;
         drawRadarFrame();
       }
@@ -1719,13 +1833,14 @@
     }
 
     function drawRadarFrame() {
-      const W = canvas.width;
-      const H = canvas.height;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const W = canvas.width / dpr;
+      const H = canvas.height / dpr;
       const CX = W / 2;
       const CY = H / 2;
-      const R = 275;
+      const R = Math.max(90, Math.min(W, H) * 0.42);
 
-      const ringColor = "#3a3f47";
+      const ringColor = "#565d68";
       const green = "#00ff00";
       const red = "#ff2a2a";
       const white = "#f2f4f8";
@@ -1736,7 +1851,7 @@
       ctx.fillRect(0, 0, W, H);
 
       ctx.strokeStyle = ringColor;
-      ctx.lineWidth = 1;
+      ctx.lineWidth = 1.25;
       [1, 2 / 3, 1 / 3].forEach(scale => {
         ctx.beginPath();
         ctx.arc(CX, CY, R * scale, 0, Math.PI * 2);
@@ -1768,7 +1883,7 @@
       }
 
       ctx.strokeStyle = "#5f9ea0";
-      ctx.lineWidth = 1;
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(CX, CY);
       ctx.lineTo(CX + R * Math.sin(sRad), CY - R * Math.cos(sRad));
@@ -1779,7 +1894,7 @@
       ctx.arc(CX, CY, 4.5, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.font = "bold 14px monospace";
+      ctx.font = "bold 13px monospace";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       const compass = [
@@ -1828,7 +1943,7 @@
               ? `${a.callsign} [${a.reg}]`
               : a.callsign || a.reg;
 
-          ctx.font = "bold 14px monospace";
+          ctx.font = "bold 13px monospace";
           ctx.textAlign = "left";
           ctx.textBaseline = "top";
           const topTextW = ctx.measureText(displayLabel).width;
@@ -1844,7 +1959,7 @@
           const botTextW = botText ? ctx.measureText(botText).width : 0;
 
           const boxW = Math.max(topTextW + padBadgeX * 2, botTextW + padBadgeX);
-          const textH = (state.labelMode === 0 && botText) ? 31 : 16;
+          const textH = (state.labelMode === 0 && botText) ? 30 : 15;
 
           let lx = px + 14;
           let ly = py - 8;
@@ -1872,78 +1987,82 @@
             let curX = lx + padBadgeX;
             if (altStr) {
               ctx.fillStyle = green;
-              ctx.fillText(altStr, curX, ly + 16);
+              ctx.fillText(altStr, curX, ly + 15);
               curX += ctx.measureText(`${altStr} `).width;
             }
             if (tailStr) {
               ctx.fillStyle = ringColor;
-              ctx.fillText(tailStr, curX, ly + 16);
+              ctx.fillText(tailStr, curX, ly + 15);
             }
           }
         }
       });
 
       const origin = ORIGINS[state.originIdx];
-      const padX = 14;
-      ctx.font = "bold 15px monospace";
+      const padX = 12;
+      const hudFontSize = W < 440 ? 12 : 14;
+      ctx.font = `bold ${hudFontSize}px monospace`;
       ctx.textBaseline = "top";
 
       ctx.textAlign = "left";
       ctx.fillStyle = ringColor;
-      ctx.fillText("RING", padX, 12);
-      ctx.fillText(`${state.zoomKm}km`, padX, 30);
+      ctx.fillText("RING", padX, 10);
+      ctx.fillText(`${state.zoomKm}km`, padX, 10 + hudFontSize + 3);
 
       ctx.textAlign = "right";
-      ctx.fillText("AIRCRAFT", W - padX, 12);
-      ctx.fillText(String(visibleCount).padStart(2, "0"), W - padX, 30);
+      ctx.fillText("AIRCRAFT", W - padX, 10);
+      ctx.fillText(String(visibleCount).padStart(2, "0"), W - padX, 10 + hudFontSize + 3);
 
       ctx.textAlign = "left";
       ctx.fillStyle = magenta;
-      ctx.fillText(origin.iata, padX, CY - 18);
+      ctx.fillText(origin.iata, padX, CY - hudFontSize - 2);
       ctx.fillText(origin.icao, padX, CY + 2);
 
       ctx.textAlign = "right";
       ctx.fillStyle = ringColor;
-      ctx.fillText("HTTP", W - padX, CY - 18);
+      ctx.fillText("HTTP", W - padX, CY - hudFontSize - 2);
       ctx.fillText(String(state.lastRadarHttp), W - padX, CY + 2);
 
+      const botRow1 = H - (hudFontSize * 2 + 14);
+      const botRow2 = H - (hudFontSize + 10);
+
       ctx.textAlign = "left";
-      ctx.fillText("ALTITUDE", padX, H - 44);
-      ctx.fillText("ALL", padX, H - 26);
+      ctx.fillText("ALT", padX, botRow1);
+      ctx.fillText("ALL", padX, botRow2);
 
       ctx.textAlign = "right";
       const lblNames = ["FULL", "CALLSIGN", "ICON"];
-      ctx.fillText("LABEL", W - padX, H - 44);
-      ctx.fillText(lblNames[state.labelMode], W - padX, H - 26);
+      ctx.fillText("LABEL", W - padX, botRow1);
+      ctx.fillText(lblNames[state.labelMode], W - padX, botRow2);
 
       ctx.textAlign = "center";
       if (state.trafficMode === 0) {
-        const wDep = ctx.measureText("DEPARTURE").width;
-        const wPlus = ctx.measureText(" + ").width;
-        const wArr = ctx.measureText("ARRIVAL").width;
+        const wDep = ctx.measureText("DEP").width;
+        const wPlus = ctx.measureText("+").width;
+        const wArr = ctx.measureText("ARR").width;
         const totalW = wDep + wPlus + wArr;
         let sx = CX - totalW / 2;
 
         ctx.textAlign = "left";
         ctx.fillStyle = green;
-        ctx.fillText("DEPARTURE", sx, H - 26);
+        ctx.fillText("DEP", sx, botRow2);
         sx += wDep;
         ctx.fillStyle = white;
-        ctx.fillText(" + ", sx, H - 26);
+        ctx.fillText("+", sx, botRow2);
         sx += wPlus;
         ctx.fillStyle = red;
-        ctx.fillText("ARRIVAL", sx, H - 26);
+        ctx.fillText("ARR", sx, botRow2);
       } else if (state.trafficMode === 1) {
         ctx.fillStyle = green;
-        ctx.fillText("DEPARTURE", CX, H - 26);
+        ctx.fillText("DEPARTURE", CX, botRow2);
       } else {
         ctx.fillStyle = red;
-        ctx.fillText("ARRIVAL", CX, H - 26);
+        ctx.fillText("ARRIVAL", CX, botRow2);
       }
     }
 
     // ==========================================
-    // 10. PAGE 1 & PAGE 2: ARRIVALS & DEPARTURES TABLE RENDERERS (WITH LOCAL PAGING)
+    // 10. PAGE 1 & PAGE 2: ARRIVALS & DEPARTURES TABLE RENDERERS
     // ==========================================
     function changeArrivalsPage(delta) {
       const filtered = state.landings.filter(item => matchesAirlineAndCityClient(item, item.origin));
@@ -2111,7 +2230,6 @@
         .replace(/>/g, "&gt;");
     }
 
-    // Update 3-minute cooldown button timers for Arrivals (Page 1) & Departures (Page 2)
     setInterval(() => {
       const origin = ORIGINS[state.originIdx];
 
@@ -2164,6 +2282,7 @@
     updateModeBadge();
     updateSoundButton();
     renderFilterPage();
+    syncRadarCanvasSize();
     fetchRadar();
     startRadarPolling();
     requestAnimationFrame(renderRadarLoop);
