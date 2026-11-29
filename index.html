@@ -305,6 +305,12 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .col-ago-mid {
+      color: var(--yellow);
+      font-weight: bold;
+      font-variant-numeric: tabular-nums;
+    }
+
     .col-ago-older {
       color: var(--white);
       font-variant-numeric: tabular-nums;
@@ -492,7 +498,7 @@
     <div class="control-group">
       <div class="page-tabs">
         <button id="tab-radar" class="active" onclick="switchPage(0)">PAGE 0: RADAR</button>
-        <button id="tab-arrivals" onclick="switchPage(1)">PAGE 1: ARRIVALS (6HR)</button>
+        <button id="tab-arrivals" onclick="switchPage(1)">PAGE 1: ARRIVALS</button>
         <button id="tab-departures" onclick="switchPage(2)">PAGE 2: DEPARTURES (12HR)</button>
         <button id="tab-filter" onclick="switchPage(3)">PAGE 3: FILTER</button>
         <button id="tab-watchlist" onclick="switchPage(4)">PAGE 4: WATCHLIST</button>
@@ -503,7 +509,7 @@
         <select id="sel-airport" onchange="onAirportChange()">
           <option value="0" selected>SIN / WSSS (Changi)</option>
           <option value="1">MNL / RPLL (Manila)</option>
-          <option value="2">DRP / RPLK (Bicol)</option>
+          <option value="2">DRP / RPLK+RPLP (Bicol)</option>
         </select>
       </label>
     </div>
@@ -540,11 +546,11 @@
 
   <!-- Worker Endpoint, Audio Alert Toggle & Refresh Strip -->
   <div class="worker-bar">
-    <span id="mode-badge" class="badge-demo">DEMO SIMULATION</span>
+    <span id="mode-badge" class="badge-live">LIVE WORKER</span>
     <input
       type="text"
       id="worker-url"
-      placeholder="Enter Cloudflare Worker host (e.g. wio-radar.yourname.workers.dev)"
+      placeholder="Cloudflare Worker host (leave blank for Demo):"
       onchange="saveWorkerHost()"
     />
     <button id="btn-sound" class="btn-sound-on" onclick="toggleSound()">BEEP: ON (15S)</button>
@@ -559,7 +565,7 @@
       <canvas id="radarCanvas" width="800" height="600"></canvas>
     </div>
 
-    <!-- PAGE 1: RECENT ARRIVALS (LAST 6 HOURS, GATE IN TIME, PROTECTED BY 3M CACHE) -->
+    <!-- PAGE 1: ARRIVALS (6HR FOR SIN/MNL; -6HR TO +12HR FOR DRG) -->
     <div id="page-arrivals" class="subpage">
       <div>
         <div class="sub-header">
@@ -569,7 +575,7 @@
           </div>
           <div>
             <div class="sub-right-top" id="arr-airport-code">SIN / WSSS</div>
-            <div class="sub-right-bot" id="arr-total-count">ARRIVED: 00</div>
+            <div class="sub-right-bot" id="arr-total-count">ARRIVALS: 00</div>
           </div>
         </div>
 
@@ -581,7 +587,7 @@
                 <th>CALLSIGN</th>
                 <th>ORIGIN</th>
                 <th>GATE</th>
-                <th>ARRIVED</th>
+                <th>STATUS / AGO</th>
                 <th>TIME (GMT+8)</th>
               </tr>
             </thead>
@@ -602,7 +608,7 @@
       </div>
     </div>
 
-    <!-- PAGE 2: UPCOMING DEPARTURES (NEXT 12 HOURS, GATE OUT TIME, PROTECTED BY 3M CACHE) -->
+    <!-- PAGE 2: UPCOMING DEPARTURES (NEXT 12 HOURS, PROTECTED BY 3M CACHE) -->
     <div id="page-departures" class="subpage">
       <div>
         <div class="sub-header">
@@ -645,31 +651,31 @@
       </div>
     </div>
 
-    <!-- PAGE 3: AIRLINE & CITY FILTER -->
+    <!-- PAGE 3: FLIGHT / AIRLINE & CITY FILTER -->
     <div id="page-filter" class="subpage">
       <div style="overflow-y:auto; flex:1;">
         <div class="sub-header">
           <div>
-            <div class="sub-title">AIRLINE &amp; CITY FILTER</div>
-            <div class="sub-desc">APPLIES TO BOTH ARRIVALS (6HR) &amp; DEPARTURES (12HR)</div>
+            <div class="sub-title">FLIGHT, AIRLINE &amp; CITY FILTER</div>
+            <div class="sub-desc">APPLIES TO BOTH ARRIVALS &amp; DEPARTURES (UPSTREAM + CACHE)</div>
           </div>
           <div>
             <div class="sub-right-top" id="filter-active-badge">ALL FLIGHTS</div>
-            <div class="sub-right-bot">ZERO EXTRA API COST</div>
+            <div class="sub-right-bot">ALIGNED WITH WORKER API</div>
           </div>
         </div>
 
-        <!-- 1. Multi-Airline Filter -->
-        <div class="filter-section-label">1. Airline Filter (1 or More, IATA or ICAO, Comma-Separated)</div>
+        <!-- 1. Multi-Flight / Airline Filter -->
+        <div class="filter-section-label">1. Flight / Airline Filter (Airline Codes, Flight Numbers, or Tails, Comma-Separated)</div>
         <form class="watch-form" onsubmit="applyAirlineFilterForm(event)">
           <input
             type="text"
             id="airline-input"
-            maxlength="30"
-            placeholder="E.G. SQ, PR OR SIA, 5J"
+            maxlength="36"
+            placeholder="E.G. SQ, SQ 403, PR, 5J 561, 2P"
             autocomplete="off"
           />
-          <button type="submit" class="btn-cyan">APPLY AIRLINE</button>
+          <button type="submit" class="btn-cyan">APPLY FLIGHT</button>
           <button type="button" class="btn-danger" onclick="setAirlineFilter('')">CLEAR</button>
         </form>
 
@@ -680,6 +686,8 @@
           <button type="button" data-code="5J" onclick="togglePresetAirline('5J')">5J / CEB</button>
           <button type="button" data-code="DG" onclick="togglePresetAirline('DG')">DG / SRQ</button>
           <button type="button" data-code="PR" onclick="togglePresetAirline('PR')">PR / PAL</button>
+          <button type="button" data-code="2P" onclick="togglePresetAirline('2P')">2P / GAP</button>
+          <button type="button" data-code="Z2" onclick="togglePresetAirline('Z2')">Z2 / APG</button>
           <button type="button" data-code="CX" onclick="togglePresetAirline('CX')">CX / CPA</button>
           <button type="button" data-code="QF" onclick="togglePresetAirline('QF')">QF / QFA</button>
           <button type="button" data-code="JL" onclick="togglePresetAirline('JL')">JL / JAL</button>
@@ -692,7 +700,7 @@
             type="text"
             id="city-input"
             maxlength="60"
-            placeholder="E.G. MNL, MANIL, METRO, LEGAZPI, DRP, VANCOU"
+            placeholder="E.G. MNL, MANIL, METRO, DARAGA, VANCOU"
             autocomplete="off"
           />
           <button type="submit" class="btn-magenta">APPLY CITY</button>
@@ -702,8 +710,8 @@
         <div class="preset-chips" id="city-presets">
           <button type="button" data-city="" onclick="setCityFilter('')">ALL CITIES</button>
           <button type="button" data-city="MANILA" onclick="togglePresetCity('MANILA')">MANILA (MNL)</button>
-          <button type="button" data-city="LEGAZPI" onclick="togglePresetCity('LEGAZPI')">LEGAZPI / DRP</button>
           <button type="button" data-city="SINGAPORE" onclick="togglePresetCity('SINGAPORE')">SINGAPORE (SIN)</button>
+          <button type="button" data-city="DARAGA" onclick="togglePresetCity('DARAGA')">LEGAZPI / DARAGA (DRP)</button>
           <button type="button" data-city="TOKYO" onclick="togglePresetCity('TOKYO')">TOKYO</button>
           <button type="button" data-city="LONDON" onclick="togglePresetCity('LONDON')">LONDON</button>
           <button type="button" data-city="VANCOUVER" onclick="togglePresetCity('VANCOUVER')">VANCOUVER</button>
@@ -715,7 +723,7 @@
       </div>
 
       <div class="sub-footer">
-        <span>CITY FILTER USES YOUR CACHED 3M LIST &bull; ZERO EXTRA API CREDITS</span>
+        <span>SENDS ?flight=&amp;place=&amp;limit=60 TO WORKER &bull; CACHED FOR 3M</span>
         <div style="display:flex; gap:8px;">
           <button class="btn-cyan" onclick="switchPage(1)">ARRIVALS &rarr;</button>
           <button class="btn-cyan" onclick="switchPage(2)">DEPARTURES &rarr;</button>
@@ -723,7 +731,7 @@
       </div>
     </div>
 
-    <!-- PAGE 4: FLIGHT / TAIL WATCHLIST (UNCHANGED) -->
+    <!-- PAGE 4: FLIGHT / TAIL WATCHLIST -->
     <div id="page-watchlist" class="subpage">
       <div style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
         <div class="sub-header">
@@ -774,6 +782,8 @@
     // ==========================================
     // 1. CONFIGURATION & STATE
     // ==========================================
+    const DEFAULT_WORKER_HOST = "wio-radar.treblora.workers.dev";
+
     const ORIGINS = [
       { iata: "SIN", icao: "WSSS", lat: 1.3644,  lon: 103.9915 },
       { iata: "MNL", icao: "RPLL", lat: 14.5186, lon: 121.0195 },
@@ -785,8 +795,8 @@
       TR: ["TR", "TGW"], TGW: ["TR", "TGW"],
       "5J": ["5J", "CEB"], CEB: ["5J", "CEB"],
       DG: ["DG", "SRQ"], SRQ: ["DG", "SRQ"],
-      PR: ["PR", "PAL", "GAP"], PAL: ["PR", "PAL", "GAP"],
-      "2P": ["2P", "GAP", "PAL"], GAP: ["2P", "GAP", "PAL"],
+      PR: ["PR", "PAL", "2P", "GAP"], PAL: ["PR", "PAL", "2P", "GAP"],
+      "2P": ["2P", "GAP", "PR", "PAL"], GAP: ["2P", "GAP", "PR", "PAL"],
       Z2: ["Z2", "APG"], APG: ["Z2", "APG"],
       QF: ["QF", "QFA"], QFA: ["QF", "QFA"],
       CX: ["CX", "CPA"], CPA: ["CX", "CPA"],
@@ -800,29 +810,19 @@
       QR: ["QR", "QTR"], QTR: ["QR", "QTR"]
     };
 
-    const CITY_QUERY_ALIASES = {
-      BICOL: ["BICOL", "LEGAZPI", "DARAGA", "MABINI", "DRP", "RPLK"],
-      DRP: ["DRP", "LEGAZPI", "DARAGA", "MABINI", "RPLK"],
-      RPLK: ["RPLK", "DRP", "LEGAZPI", "DARAGA", "MABINI"],
-      LGP: ["LGP", "DRP", "LEGAZPI", "DARAGA", "MABINI"],
-      RPLP: ["RPLP", "DRP", "LEGAZPI", "DARAGA", "MABINI"],
-      DARAGA: ["DARAGA", "LEGAZPI", "MABINI", "DRP"],
-      LEGAZPI: ["LEGAZPI", "DARAGA", "MABINI", "DRP"],
-      MABINI: ["MABINI", "LEGAZPI", "DARAGA", "DRP"]
-    };
-
     const RADAR_POLL_MS = 15000;      // 15s free adsb.lol polling (Page 0 only)
     const AERO_COOLDOWN_MS = 180000;  // 3m FlightAware cache protection (Pages 1 & 2)
     const ROWS_PER_SCREEN = 15;       // Local screen pagination (zero extra API calls)
 
-    function parseAirlineList(rawInput) {
+    function parseFlightList(rawInput) {
       const seen = new Set();
       return String(rawInput || "")
         .split(",")
-        .map(s => s.trim().toUpperCase().replace(/[^A-Z0-9]/g, ""))
-        .filter(code => {
-          if (!code || seen.has(code)) return false;
-          seen.add(code);
+        .map(s => s.trim().toUpperCase().replace(/[^A-Z0-9 -]/g, "").replace(/\s+/g, " "))
+        .filter(token => {
+          const compact = token.replace(/\s+/g, "");
+          if (!compact || seen.has(compact)) return false;
+          seen.add(compact);
           return true;
         });
     }
@@ -849,14 +849,20 @@
       }
     }
 
+    function loadSavedWorkerHost() {
+      const stored = localStorage.getItem("wio_worker_host");
+      if (stored === null) return DEFAULT_WORKER_HOST;
+      return stored;
+    }
+
     let state = {
       screenPage: 0,      // 0 = Radar, 1 = Arrivals, 2 = Departures, 3 = Filter, 4 = Watchlist
       originIdx: 0,       // 0 = SIN/WSSS
       zoomKm: 30,         // 15, 30, 45
       labelMode: 1,       // 0 = FULL, 1 = CALLSIGN, 2 = ICON
       trafficMode: 0,     // 0 = DEPARTURE + ARRIVAL, 1 = DEPARTURE, 2 = ARRIVAL
-      workerHost: localStorage.getItem("wio_worker_host") || "",
-      airlineFilter: parseAirlineList(localStorage.getItem("wio_airline_filter") || ""),
+      workerHost: loadSavedWorkerHost(),
+      airlineFilter: parseFlightList(localStorage.getItem("wio_airline_filter") || ""),
       cityFilter: parseCityList(localStorage.getItem("wio_city_filter") || ""),
       watchlist: loadSavedWatchlist(),
       soundEnabled: localStorage.getItem("wio_sound_enabled") !== "false",
@@ -985,20 +991,44 @@
       return `${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m`;
     }
 
+    function formatGateLabel(rawGate) {
+      const g = String(rawGate || "").trim();
+      if (!g || g === "-" || g === "--" || g === "---") return "---";
+      return g;
+    }
+
+    function expandFlightFilterQueries(tokens) {
+      const expanded = new Set();
+      for (const tok of tokens) {
+        const clean = tok.replace(/\s+/g, "").toUpperCase();
+        if (!clean) continue;
+        expanded.add(clean);
+        if (AIRLINE_ALIASES[clean]) {
+          for (const alias of AIRLINE_ALIASES[clean]) {
+            expanded.add(alias);
+          }
+        }
+      }
+      return Array.from(expanded);
+    }
+
     function matchesAirlineAndCityClient(item, placeField) {
-      // 1. Airline filter (0, 1, or more)
-      const codes = state.airlineFilter;
-      if (codes && codes.length > 0) {
-        const cleanFlight = String(item.flight || "").trim().toUpperCase();
-        const cleanCallsign = String(item.callsign || "").trim().toUpperCase();
-        const airlineOk = codes.some(code => {
-          const prefixes = AIRLINE_ALIASES[code] || [code];
-          return prefixes.some(pfx => cleanFlight.startsWith(pfx) || cleanCallsign.startsWith(pfx));
-        });
-        if (!airlineOk) return false;
+      // 1. Flight / Airline / Tail filter (mirrors Worker's matchesFlightQueries)
+      const queries = expandFlightFilterQueries(state.airlineFilter);
+      if (queries.length > 0) {
+        const fNorm = String(item.flight || "").replace(/\s+/g, "").toUpperCase();
+        const cNorm = String(item.callsign || "").replace(/\s+/g, "").toUpperCase();
+        const tNorm = String(item.tail || "").replace(/\s+/g, "").toUpperCase();
+
+        const flightOk = queries.some(q =>
+          (fNorm && fNorm.includes(q)) ||
+          (cNorm && cNorm.includes(q)) ||
+          (tNorm && tNorm.includes(q))
+        );
+        if (!flightOk) return false;
       }
 
-      // 2. City filter (handles leading/trailing/extra spaces, partial words, and Bicol/Legazpi/DRP synonyms)
+      // 2. City / Airport filter (mirrors Worker's matchesCityPrefixes)
       const cities = state.cityFilter;
       if (cities && cities.length > 0) {
         const normalizedPlace = String(placeField || "")
@@ -1008,12 +1038,11 @@
         if (!normalizedPlace || normalizedPlace === "---") return false;
 
         const cleanTokens = normalizedPlace
-          .replace(/[()/]/g, " ")
+          .replace(/[()]/g, " ")
           .split(/\s+/)
           .filter(Boolean);
 
-        const expandedQueries = cities.flatMap(q => CITY_QUERY_ALIASES[q] || [q]);
-        const cityOk = expandedQueries.some(query => {
+        const cityOk = cities.some(query => {
           if (normalizedPlace.includes(query)) return true;
           return cleanTokens.some(tok => tok.startsWith(query));
         });
@@ -1059,35 +1088,47 @@
       const iataPfx = origin.icao === "WSSS" ? "SQ"  : (origin.icao === "RPLL" ? "PR"  : "5J");
       const icaoPfx = origin.icao === "WSSS" ? "SIA" : (origin.icao === "RPLL" ? "PAL" : "CEB");
       const now = Date.now();
-      return [
-        { flight: `${iataPfx}321`, callsign: `${icaoPfx}321`, origin: "London (LHR)",           gate: "T3 / B4",  ago: 6,   landedMs: now - 6 * 60000 },
-        { flight: `${iataPfx}27`,  callsign: `${icaoPfx}27`,  origin: "Vancouver (YVR)",        gate: "T3 / A14", ago: 19,  landedMs: now - 19 * 60000 },
-        { flight: "CX739",         callsign: "CPA739",         origin: "Hong Kong (HKG)",        gate: "T4 / G11", ago: 34,  landedMs: now - 34 * 60000 },
-        { flight: `${iataPfx}402`, callsign: `${icaoPfx}402`, origin: "Metro Manila (MNL)",     gate: "T3 / A12", ago: 52,  landedMs: now - 52 * 60000 },
-        { flight: "PR2922",        callsign: "GAP2922",        origin: "Legazpi / Daraga (DRP)", gate: "T2",       ago: 88,  landedMs: now - 88 * 60000 },
-        { flight: "JL711",         callsign: "JAL711",         origin: "Tokyo (NRT)",            gate: "T1 / D40", ago: 195, landedMs: now - 195 * 60000 },
-        { flight: `${iataPfx}106`, callsign: `${icaoPfx}106`, origin: "Kuala Lumpur (KUL)",     gate: "T2 / F31", ago: 310, landedMs: now - 310 * 60000 }
+      const list = [
+        { flight: `${iataPfx}321`, callsign: `${icaoPfx}321`, tail: "9V-SMK", origin: "London (LHR)",       gate: "T3 - B4",  ago: 6,   landedMs: now - 6 * 60000 },
+        { flight: `${iataPfx}27`,  callsign: `${icaoPfx}27`,  tail: "9V-SMW", origin: "Vancouver (YVR)",    gate: "T3 - A14", ago: 19,  landedMs: now - 19 * 60000 },
+        { flight: "CX739",         callsign: "CPA739",         tail: "B-LRA",  origin: "Hong Kong (HKG)",    gate: "T4 - G11", ago: 34,  landedMs: now - 34 * 60000 },
+        { flight: `${iataPfx}402`, callsign: `${icaoPfx}402`, tail: "RP-C89", origin: "Metro Manila (MNL)", gate: "T3 - A12", ago: 52,  landedMs: now - 52 * 60000 },
+        { flight: "QF1",           callsign: "QFA1",           tail: "VH-OQA", origin: "Sydney (SYD)",       gate: "T1 - C22", ago: 88,  landedMs: now - 88 * 60000 },
+        { flight: "JL711",         callsign: "JAL711",         tail: "JA861J", origin: "Tokyo (NRT)",        gate: "T1 - D40", ago: 195, landedMs: now - 195 * 60000 },
+        { flight: `${iataPfx}106`, callsign: `${icaoPfx}106`, tail: "9V-MGA", origin: "Kuala Lumpur (KUL)", gate: "T2 - F31", ago: 310, landedMs: now - 310 * 60000 }
       ];
+      if (origin.icao === "RPLK") {
+        list.unshift({
+          flight: "2P2921",
+          callsign: "GAP2921",
+          tail: "RP-C5910",
+          origin: "Manila (MNL)",
+          gate: "-",
+          ago: -45,
+          landedMs: now + 45 * 60000
+        });
+      }
+      return list;
     }
 
     function generateDemoDepartures(origin) {
       const iataPfx = origin.icao === "WSSS" ? "SQ"  : (origin.icao === "RPLL" ? "PR"  : "5J");
       const icaoPfx = origin.icao === "WSSS" ? "SIA" : (origin.icao === "RPLL" ? "PAL" : "CEB");
-      const dest1   = origin.icao === "WSSS" ? "Metro Manila (MNL)" : (origin.icao === "RPLL" ? "Legazpi / Daraga (DRP)" : "Metro Manila (MNL)");
-      const dest2   = origin.icao === "WSSS" ? "Vancouver (YVR)"    : (origin.icao === "RPLL" ? "Vancouver (YVR)"        : "Cebu (CEB)");
+      const dest1   = origin.icao === "WSSS" ? "Metro Manila (MNL)" : (origin.icao === "RPLL" ? "Tokyo (NRT)" : "Metro Manila (MNL)");
+      const dest2   = origin.icao === "WSSS" ? "Vancouver (YVR)"    : (origin.icao === "RPLL" ? "Vancouver (YVR)" : "Cebu (CEB)");
       const now = Date.now();
       return [
-        { flight: "PR2921",        callsign: "GAP2921",        dest: dest1,             gate: "T2",       inMin: 45,  depMs: now + 45 * 60000 },
-        { flight: "PR510",         callsign: "PAL510",         dest: "Metro Manila (MNL)", gate: "T2 / F52", inMin: 152, depMs: now + 152 * 60000 },
-        { flight: `${iataPfx}28`,  callsign: `${icaoPfx}28`,  dest: dest2,             gate: "T3 / B2",  inMin: 185, depMs: now + 185 * 60000 },
-        { flight: `${iataPfx}308`, callsign: `${icaoPfx}308`, dest: "London (LHR)",    gate: "T3 / A5",  inMin: 210, depMs: now + 210 * 60000 },
-        { flight: "QF2",           callsign: "QFA2",           dest: "Sydney (SYD)",    gate: "T1 / C24", inMin: 260, depMs: now + 260 * 60000 },
-        { flight: "JL712",         callsign: "JAL712",         dest: "Tokyo (NRT)",     gate: "T1 / D42", inMin: 480, depMs: now + 480 * 60000 }
+        { flight: "PR510",         callsign: "PAL510",         tail: "RP-C777", dest: dest1,             gate: "T2 - F52", in: 152, inMin: 152, depMs: now + 152 * 60000 },
+        { flight: `${iataPfx}28`,  callsign: `${icaoPfx}28`,  tail: "9V-SMW",  dest: dest2,             gate: "T3 - B2",  in: 185, inMin: 185, depMs: now + 185 * 60000 },
+        { flight: `${iataPfx}308`, callsign: `${icaoPfx}308`, tail: "9V-SMK",  dest: "London (LHR)",    gate: "T3 - A5",  in: 210, inMin: 210, depMs: now + 210 * 60000 },
+        { flight: "QF2",           callsign: "QFA2",           tail: "VH-OQA",  dest: "Sydney (SYD)",    gate: "T1 - C24", in: 260, inMin: 260, depMs: now + 260 * 60000 },
+        { flight: "JL712",         callsign: "JAL712",         tail: "JA861J",  dest: "Tokyo (NRT)",     gate: "T1 - D42", in: 480, inMin: 480, depMs: now + 480 * 60000 },
+        { flight: "CX714",         callsign: "CPA714",         tail: "B-LRA",   dest: "Hong Kong (HKG)", gate: "T4 - G14", in: 640, inMin: 640, depMs: now + 640 * 60000 }
       ];
     }
 
     // ==========================================
-    // 5. NETWORKING & CACHE PROTECTION
+    // 5. NETWORKING & CACHE PROTECTION (ALIGNED WITH WORKER v25/v24)
     // ==========================================
     function saveWorkerHost() {
       const raw = document.getElementById("worker-url").value.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
@@ -1157,15 +1198,35 @@
     }
 
     function getFilterCacheSuffix() {
-      return state.airlineFilter.length ? state.airlineFilter.join("-") : "ALL";
+      const fPart = state.airlineFilter.length ? state.airlineFilter.join("-") : "ALL";
+      const pPart = state.cityFilter.length ? state.cityFilter.join("-") : "ANY";
+      return `${fPart}__${pPart}`;
     }
 
     function getArrivalsCacheKey(icao) {
-      return `wio_arrivals_6h_v10_${icao}_${getFilterCacheSuffix()}`;
+      return `wio_arrivals_v25_${icao}_${getFilterCacheSuffix()}`;
     }
 
     function getDeparturesCacheKey(icao) {
-      return `wio_departures_12h_v10_${icao}_${getFilterCacheSuffix()}`;
+      return `wio_departures_v24_${icao}_${getFilterCacheSuffix()}`;
+    }
+
+    function buildScheduleUrl(route, icao, freshBypass) {
+      const params = new URLSearchParams();
+      if (state.airlineFilter.length) {
+        params.set("flight", state.airlineFilter.join(","));
+      }
+      if (state.cityFilter.length) {
+        params.set("place", state.cityFilter.join(","));
+      }
+      if (state.airlineFilter.length || state.cityFilter.length) {
+        params.set("limit", "60");
+      }
+      if (freshBypass) {
+        params.set("fresh", "1");
+      }
+      const qs = params.toString();
+      return `https://${state.workerHost}/${route}/${icao}${qs ? `?${qs}` : ""}`;
     }
 
     async function requestArrivals(ignoreCache) {
@@ -1198,12 +1259,9 @@
         return;
       }
 
-      document.getElementById("arr-http-status").textContent = "FETCHING AEROAPI...";
+      document.getElementById("arr-http-status").textContent = "FETCHING WORKER...";
       try {
-        const query = state.airlineFilter.length
-          ? `?airline=${encodeURIComponent(state.airlineFilter.join(","))}`
-          : "";
-        const url = `https://${state.workerHost}/arrivals/${origin.icao}${query}`;
+        const url = buildScheduleUrl("arrivals", origin.icao, ignoreCache);
         const resp = await fetch(url);
         state.lastArrivalsHttp = resp.status;
         if (resp.ok) {
@@ -1248,12 +1306,9 @@
         return;
       }
 
-      document.getElementById("dep-http-status").textContent = "FETCHING AEROAPI...";
+      document.getElementById("dep-http-status").textContent = "FETCHING WORKER...";
       try {
-        const query = state.airlineFilter.length
-          ? `?airline=${encodeURIComponent(state.airlineFilter.join(","))}`
-          : "";
-        const url = `https://${state.workerHost}/departures/${origin.icao}${query}`;
+        const url = buildScheduleUrl("departures", origin.icao, ignoreCache);
         const resp = await fetch(url);
         state.lastDeparturesHttp = resp.status;
         if (resp.ok) {
@@ -1269,7 +1324,7 @@
     }
 
     // ==========================================
-    // 6. AIRLINE (1+) & CITY (1+) FILTER MANAGEMENT
+    // 6. FLIGHT / AIRLINE & CITY FILTER MANAGEMENT
     // ==========================================
     function applyAirlineFilterForm(e) {
       e.preventDefault();
@@ -1290,7 +1345,7 @@
     }
 
     function setAirlineFilter(rawInput) {
-      const list = parseAirlineList(rawInput);
+      const list = parseFlightList(rawInput);
       state.airlineFilter = list;
       state.arrSubPage = 0;
       state.depSubPage = 0;
@@ -1325,8 +1380,8 @@
       state.depSubPage = 0;
       localStorage.setItem("wio_city_filter", list.join(","));
       renderFilterPage();
-      if (state.screenPage === 1) renderArrivalsTable();
-      if (state.screenPage === 2) renderDeparturesTable();
+      if (state.screenPage === 1) requestArrivals(false);
+      if (state.screenPage === 2) requestDepartures(false);
     }
 
     function getActiveFilterSummaryLabel() {
@@ -1366,18 +1421,18 @@
       const card = document.getElementById("filter-status-card");
       if (!summary) {
         card.innerHTML =
-          `Currently showing <strong>ALL AIRLINES</strong> and <strong>ALL CITIES</strong> in both <strong>Arrivals (6HR)</strong> and <strong>Departures (12HR)</strong>.`;
+          `Currently showing <strong>ALL FLIGHTS / AIRLINES</strong> and <strong>ALL CITIES</strong> in both <strong>Arrivals</strong> and <strong>Departures (12HR)</strong>.`;
       } else {
         const airlinePills = codes.length
           ? codes.map(c => `<span class="filter-pill-active">${escapeHtml(c)}</span>`).join("")
-          : `<strong>ALL AIRLINES</strong>`;
+          : `<strong>ALL FLIGHTS</strong>`;
         const cityPills = cities.length
           ? cities.map(c => `<span class="filter-pill-city">${escapeHtml(c)}</span>`).join("")
           : `<strong>ALL CITIES</strong>`;
         card.innerHTML =
-          `Airline Filter: ${airlinePills}<br/>` +
-          `City / Airport Filter: ${cityPills}<br/>` +
-          `Applied automatically to <strong>PAGE 1: ARRIVALS (6HR)</strong> and <strong>PAGE 2: DEPARTURES (12HR)</strong>.`;
+          `Flight / Airline Filter (<code>?flight=</code>): ${airlinePills}<br/>` +
+          `City / Airport Filter (<code>?place=</code>): ${cityPills}<br/>` +
+          `Applied automatically to <strong>PAGE 1: ARRIVALS</strong> and <strong>PAGE 2: DEPARTURES (12HR)</strong>.`;
       }
     }
 
@@ -1601,9 +1656,9 @@
       if (state.screenPage === 0) {
         fetchRadar();
       } else if (state.screenPage === 1) {
-        requestArrivals(false);
+        requestArrivals(true);
       } else if (state.screenPage === 2) {
-        requestDepartures(false);
+        requestDepartures(true);
       } else if (state.screenPage === 3) {
         renderFilterPage();
       } else {
@@ -1908,13 +1963,15 @@
       const origin = ORIGINS[state.originIdx];
       const summary = getActiveFilterSummaryLabel();
       const filterSuffix = summary ? ` [${summary}]` : "";
-      document.getElementById("arr-main-title").textContent = `RECENT ARRIVALS (6HR)${filterSuffix}`;
-      document.getElementById("arr-airport-code").textContent = `${origin.iata} / ${origin.icao}`;
+      const windowLabel = origin.icao === "RPLK" ? "ARRIVALS (-6HR / +12HR)" : "RECENT ARRIVALS (6HR)";
+      document.getElementById("arr-main-title").textContent = `${windowLabel}${filterSuffix}`;
+      document.getElementById("arr-airport-code").textContent =
+        origin.icao === "RPLK" ? "DRP / RPLK+RPLP" : `${origin.iata} / ${origin.icao}`;
       document.getElementById("arr-http-status").textContent = `HTTP ${state.lastArrivalsHttp} (CACHE: 3M)`;
 
       const filtered = state.landings.filter(item => matchesAirlineAndCityClient(item, item.origin));
       document.getElementById("arr-total-count").textContent =
-        `ARRIVED: ${String(filtered.length).padStart(2, "0")}`;
+        `ARRIVALS: ${String(filtered.length).padStart(2, "0")}`;
 
       const totalPages = Math.max(1, Math.ceil(filtered.length / ROWS_PER_SCREEN));
       if (state.arrSubPage >= totalPages) state.arrSubPage = totalPages - 1;
@@ -1933,18 +1990,29 @@
       if (pageSlice.length === 0) {
         emptyBox.style.display = "block";
         emptyBox.textContent = summary
-          ? `No arrivals matching filter (${summary}) recorded in the last 6 hours.`
-          : "No arrivals recorded in the last 6 hours for this airport.";
+          ? `No arrivals matching filter (${summary}) in the active window.`
+          : "No arrivals recorded in the active window for this airport.";
       } else {
         emptyBox.style.display = "none";
         pageSlice.forEach(item => {
           const flightMatched = isWatchlistedId(item.flight);
           const callsignMatched = isWatchlistedId(item.callsign);
           const tr = document.createElement("tr");
-          const agoClass = item.ago <= 10 ? "col-ago-recent" : "col-ago-older";
-          const agoStr = `${formatDurationHm(item.ago)} ago`;
-          const gmt8TimeStr = formatGmtPlus8(item.landedMs, -(item.ago || 0));
-          const gateStr = item.gate || "---";
+
+          const agoMins = Number(item.ago) || 0;
+          let agoClass = "col-ago-older";
+          let agoStr = "";
+          if (agoMins < 0) {
+            agoClass = "col-ago-older";
+            agoStr = `in ${formatDurationHm(Math.abs(agoMins))}`;
+          } else {
+            if (agoMins <= 60) agoClass = "col-ago-recent";
+            else if (agoMins <= 180) agoClass = "col-ago-mid";
+            agoStr = agoMins === 0 ? "Just now" : `${formatDurationHm(agoMins)} ago`;
+          }
+
+          const gmt8TimeStr = formatGmtPlus8(item.landedMs, -agoMins);
+          const gateStr = formatGateLabel(item.gate);
           const gateClass = gateStr === "---" ? "col-gate-empty" : "col-gate";
           const callsignStr = item.callsign || "---";
 
@@ -1974,7 +2042,8 @@
       const summary = getActiveFilterSummaryLabel();
       const filterSuffix = summary ? ` [${summary}]` : "";
       document.getElementById("dep-main-title").textContent = `UPCOMING DEPARTURES (12HR)${filterSuffix}`;
-      document.getElementById("dep-airport-code").textContent = `${origin.iata} / ${origin.icao}`;
+      document.getElementById("dep-airport-code").textContent =
+        origin.icao === "RPLK" ? "DRP / RPLK+RPLP" : `${origin.iata} / ${origin.icao}`;
       document.getElementById("dep-http-status").textContent = `HTTP ${state.lastDeparturesHttp} (CACHE: 3M)`;
 
       const filtered = state.departures.filter(item => matchesAirlineAndCityClient(item, item.dest));
@@ -2006,10 +2075,11 @@
           const flightMatched = isWatchlistedId(item.flight);
           const callsignMatched = isWatchlistedId(item.callsign);
           const tr = document.createElement("tr");
-          const inClass = item.inMin <= 20 ? "col-ago-recent" : "col-ago-older";
-          const gmt8TimeStr = formatGmtPlus8(item.depMs, item.inMin || 0);
-          const inStr = item.inMin <= 0 ? "Now" : `in ${formatDurationHm(item.inMin)}`;
-          const gateStr = item.gate || "---";
+          const rawIn = typeof item.in === "number" ? item.in : (Number(item.inMin) || 0);
+          const inClass = rawIn <= 20 ? "col-ago-recent" : "col-ago-older";
+          const gmt8TimeStr = formatGmtPlus8(item.depMs, rawIn);
+          const inStr = rawIn <= 0 ? "Now" : `in ${formatDurationHm(rawIn)}`;
+          const gateStr = formatGateLabel(item.gate);
           const gateClass = gateStr === "---" ? "col-gate-empty" : "col-gate";
           const callsignStr = item.callsign || "---";
 
